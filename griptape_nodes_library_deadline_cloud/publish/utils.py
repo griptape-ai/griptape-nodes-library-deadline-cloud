@@ -6,6 +6,7 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any
 
+from deadline.job_attachments.models import JobAttachmentS3Settings
 from griptape_nodes.files.project_file import ProjectFileDestination
 from griptape_nodes.retained_mode.events.project_events import (
     GetSituationRequest,
@@ -24,6 +25,18 @@ logger = logging.getLogger(__name__)
 
 # The situation name that defines where metadata sidecars are saved.
 METADATA_SITUATION_NAME = "save_griptape_nodes_metadata"
+
+
+def job_attachment_settings_from_queue(queue: dict[str, Any]) -> JobAttachmentS3Settings:
+    """Build job attachment settings from a ``GetQueue`` response.
+
+    Reads only the fields the settings use, so other keys in the response are ignored.
+    """
+    settings = queue["jobAttachmentSettings"]
+    return JobAttachmentS3Settings(
+        s3BucketName=settings["s3BucketName"],
+        rootPrefix=settings["rootPrefix"],
+    )
 
 
 def write_library_deps(req_file: TextIO, deps: Dependencies) -> None:

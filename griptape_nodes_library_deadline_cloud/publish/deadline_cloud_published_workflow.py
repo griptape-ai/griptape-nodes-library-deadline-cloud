@@ -14,7 +14,6 @@ from uuid import uuid4
 from botocore.exceptions import BotoCoreError, ClientError
 from deadline.client.api import get_queue_user_boto3_session
 from deadline.job_attachments.download import OutputDownloader
-from deadline.job_attachments.models import JobAttachmentS3Settings
 from griptape_nodes.exe_types.core_types import Parameter, ParameterGroup, ParameterMessage, ParameterMode
 from griptape_nodes.exe_types.node_types import AsyncResult, SuccessFailureNode
 from griptape_nodes.exe_types.param_components.execution_status_component import ExecutionStatusComponent
@@ -35,7 +34,12 @@ from publish.parameters.deadline_cloud_job_submission_config_advanced_parameter 
     DeadlineCloudJobSubmissionConfigAdvancedParameter,
 )
 from publish.parameters.deadline_cloud_job_submission_config_parameter import DeadlineCloudJobSubmissionConfigParameter
-from publish.utils import collect_metadata_sidecars, ensure_conda_package, write_sidecar_output_files
+from publish.utils import (
+    collect_metadata_sidecars,
+    ensure_conda_package,
+    job_attachment_settings_from_queue,
+    write_sidecar_output_files,
+)
 
 if TYPE_CHECKING:
     from deadline.job_attachments.models import StorageProfile
@@ -563,7 +567,7 @@ class DeadlineCloudPublishedWorkflow(SuccessFailureNode, BaseDeadlineCloud):
         """Download and return the workflow output from the job."""
         deadline_client = self._get_client()
         queue_response = deadline_client.get_queue(farmId=farm_id, queueId=queue_id)
-        job_attachment_settings = JobAttachmentS3Settings(**queue_response["jobAttachmentSettings"])
+        job_attachment_settings = job_attachment_settings_from_queue(queue_response)
 
         queue_session = get_queue_user_boto3_session(
             deadline_client,
@@ -691,7 +695,7 @@ class DeadlineCloudPublishedWorkflow(SuccessFailureNode, BaseDeadlineCloud):
             deadline_client = self._get_client()
 
             queue_response = deadline_client.get_queue(farmId=farm_id, queueId=queue_id)
-            job_attachment_settings = JobAttachmentS3Settings(**queue_response["jobAttachmentSettings"])
+            job_attachment_settings = job_attachment_settings_from_queue(queue_response)
 
             queue_session = get_queue_user_boto3_session(
                 deadline_client,
