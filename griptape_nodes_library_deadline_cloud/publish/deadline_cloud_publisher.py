@@ -16,7 +16,6 @@ from botocore.exceptions import BotoCoreError, ClientError
 from deadline.client.api import get_queue_user_boto3_session
 from deadline.client.config import get_setting_default
 from deadline.client.config.config_file import get_cache_directory
-from deadline.job_attachments.models import Attachments, JobAttachmentS3Settings
 from deadline.job_attachments.upload import S3AssetManager, S3AssetUploader
 from dotenv import set_key
 from dotenv.main import DotEnv
@@ -81,13 +80,18 @@ from publish.deadline_cloud_workflow_builder import (
     DeadlineCloudWorkflowBuilder,
     DeadlineCloudWorkflowBuilderInput,
 )
-from publish.utils import collect_pip_install_flags, get_metadata_dir_name, write_library_deps
+from publish.utils import (
+    collect_pip_install_flags,
+    get_metadata_dir_name,
+    job_attachment_settings_from_queue,
+    write_library_deps,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from boto3 import Session
-    from deadline.job_attachments.models import StorageProfile
+    from deadline.job_attachments.models import Attachments, JobAttachmentS3Settings, StorageProfile
     from griptape_nodes.retained_mode.events.base_events import ResultPayload
     from griptape_nodes.retained_mode.managers.library_manager import LibraryManager
 
@@ -779,7 +783,7 @@ class DeadlineCloudPublisher(BaseDeadlineCloud):
 
             # Get queue information for job attachment settings
             queue_response = deadline_client.get_queue(farmId=farm_id, queueId=queue_id)
-            job_attachment_settings = JobAttachmentS3Settings(**queue_response["jobAttachmentSettings"])
+            job_attachment_settings = job_attachment_settings_from_queue(queue_response)
 
             queue_session = get_queue_user_boto3_session(
                 deadline_client,
